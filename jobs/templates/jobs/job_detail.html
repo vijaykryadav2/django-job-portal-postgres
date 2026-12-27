@@ -1,0 +1,92 @@
+{% extends "jobs/base.html" %}
+
+{% block title %}{{ job.title }} | CareerBridge{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <h1 class="h3 mb-1">{{ job.title }}</h1>
+                        <p class="text-muted mb-0">
+                            <strong>{{ job.company_name }}</strong> &middot; {{ job.location }}
+                        </p>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <span class="badge text-bg-primary">{{ job.get_job_type_display }}</span>
+                        <span class="badge text-bg-info">{{ job.get_work_mode_display }}</span>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-3 text-muted small mb-4 pb-3 border-bottom">
+                    {% if job.salary_or_stipend %}
+                    <span><strong>Compensation:</strong> {{ job.salary_or_stipend }}</span>
+                    {% endif %}
+                    <span><strong>Posted:</strong> {{ job.created_at|date:"M d, Y" }}</span>
+                    {% if job.deadline %}
+                    <span><strong>Deadline:</strong> {{ job.deadline|date:"M d, Y" }}</span>
+                    {% endif %}
+                </div>
+
+                <h2 class="h6 fw-bold text-uppercase text-muted">Required Skills</h2>
+                <div class="mb-4 d-flex flex-wrap gap-1">
+                    {% for skill in job.skills_list %}
+                    <span class="badge rounded-pill text-bg-secondary">{{ skill }}</span>
+                    {% endfor %}
+                </div>
+
+                <h2 class="h6 fw-bold text-uppercase text-muted">Job Description</h2>
+                <div class="mb-4">{{ job.description|linebreaks }}</div>
+
+                {% if user == job.employer or user.is_staff %}
+                <div class="d-flex gap-2 pt-3 border-top">
+                    <a href="{% url 'jobs:job_update' job.slug %}" class="btn btn-outline-secondary btn-sm">Edit Job</a>
+                    <a href="{% url 'jobs:job_delete' job.slug %}" class="btn btn-outline-danger btn-sm">Delete Job</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold">Apply for this Position</div>
+            <div class="card-body">
+                {% if not user.is_authenticated %}
+                <p class="small text-muted">Please sign in to submit your application.</p>
+                <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary w-100 mb-2">Login to Apply</a>
+                <a href="{% url 'jobs:register' %}" class="btn btn-outline-secondary w-100 btn-sm">Create Candidate Account</a>
+                {% elif user == job.employer %}
+                <p class="small text-muted mb-0">You posted this job. Manage applicants from your <a href="{% url 'jobs:employer_dashboard' %}">Employer Dashboard</a>.</p>
+                {% elif existing_application %}
+                <div class="alert alert-success mb-2">
+                    You applied on {{ existing_application.applied_at|date:"M d, Y" }}.
+                </div>
+                <p class="small mb-0">Current status: <span class="badge text-bg-info">{{ existing_application.get_status_display }}</span></p>
+                {% elif not job.is_active %}
+                <div class="alert alert-warning mb-0">This opening is no longer accepting applications.</div>
+                {% else %}
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}
+                        <div class="form-text">{{ field.help_text }}</div>
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100">Submit Application</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

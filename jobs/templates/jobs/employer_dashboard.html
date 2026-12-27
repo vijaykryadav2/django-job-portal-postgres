@@ -1,0 +1,80 @@
+{% extends "jobs/base.html" %}
+
+{% block title %}Employer Dashboard | CareerBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-0">Employer Dashboard</h1>
+        <small class="text-muted">Manage your job openings and review candidate applications</small>
+    </div>
+    <a href="{% url 'jobs:job_create' %}" class="btn btn-primary">+ Post New Job</a>
+</div>
+
+{% for job in posted_jobs %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+        <div>
+            <a href="{{ job.get_absolute_url }}" class="h5 text-decoration-none text-dark mb-0">{{ job.title }}</a>
+            <div class="small text-muted">{{ job.company_name }} &middot; {{ job.location }} &middot; {{ job.application_count }} applicant{{ job.application_count|pluralize }}</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'jobs:job_update' job.slug %}" class="btn btn-outline-secondary btn-sm">Edit</a>
+            <a href="{% url 'jobs:job_delete' job.slug %}" class="btn btn-outline-danger btn-sm">Delete</a>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Candidate</th>
+                    <th>Portfolio / Resume</th>
+                    <th>Cover Note</th>
+                    <th>Applied</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app in job.applications.all %}
+                <tr>
+                    <td>
+                        <strong>{{ app.applicant.username }}</strong>
+                        <div class="small text-muted">{{ app.applicant.email }}</div>
+                    </td>
+                    <td>
+                        {% if app.resume_url %}
+                        <a href="{{ app.resume_url }}" target="_blank" rel="noopener noreferrer" class="small">View Link</a>
+                        {% else %}
+                        <span class="text-muted small">&mdash;</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">{{ app.cover_note|truncatechars:100 }}</td>
+                    <td class="small text-muted">{{ app.applied_at|date:"M d, Y" }}</td>
+                    <td>
+                        <form method="post" action="{% url 'jobs:update_application_status' app.pk %}" class="d-flex gap-1">
+                            {% csrf_token %}
+                            <select name="status" class="form-select form-select-sm">
+                                {% for val, label in status_choices %}
+                                <option value="{{ val }}" {% if app.status == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Save</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-3">No applications received yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% empty %}
+<div class="card border-0 shadow-sm p-5 text-center text-muted">
+    <p class="mb-2">You haven't posted any jobs yet.</p>
+    <a href="{% url 'jobs:job_create' %}" class="btn btn-primary btn-sm">Post your first opening</a>
+</div>
+{% endfor %}
+{% endblock %}
